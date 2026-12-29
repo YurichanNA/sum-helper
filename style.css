@@ -20,3 +20,17 @@
 #sh_menu.sh-ui{display:none;position:fixed;z-index:4001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(280px,86vw)}
 #sh_menu .sh-title{text-align:center;font-weight:bold;color:var(--sh-a)}
 @media(prefers-reduced-motion:reduce){#sh_fab{transition:none}}
+.sh-ui .sh-chip{padding:8px 16px;border-radius:20px;border:1px solid var(--sh-a);background:transparent;color:var(--SmartThemeBodyColor)!important;cursor:pointer}
+.sh-ui .sh-chip.sh-on{background:color-mix(in srgb,var(--sh-a) 30%,var(--sh-ink));border-width:3px;font-weight:bold}
+.sh-ui .sh-btn b,.sh-ui .sh-btn small{color:var(--SmartThemeBodyColor)}
+#sh_menu.sh-ui{top:max(70px,12vh);transform:translateX(-50%);max-height:65vh;overflow-y:auto}
+.sh-guide{text-align:left;line-height:1.7}
+.sh-guide h3{color:var(--sh-a);margin:18px 0 8px}
+.sh-guide .sh-pic{display:flex;align-items:center;justify-content:center;gap:12px}
+.sh-guide figure{margin:0;width:42%;text-align:center;font-size:.85em}
+.sh-guide figure div{height:130px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:8px;border:1px dashed var(--sh-a);border-radius:14px}
+.sh-guide figure span{height:8px;width:75%;border-radius:8px;background:color-mix(in srgb,var(--sh-a) 55%,transparent)}
+.sh-guide figure span:nth-of-type(even){align-self:flex-end}
+.sh-guide figure b{height:28px;border-radius:8px;background:var(--sh-a)}
+.sh-guide .sh-step{display:flex;gap:12px;align-items:center;margin:10px 0}
+.sh-guide .sh-step>i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:2px dotted var(--sh-a);color:var(--sh-a)}

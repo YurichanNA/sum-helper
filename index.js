@@ -1,10 +1,10 @@
 const KEY = 'sumHelper';
 const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, max 400 words, short bullets: current situation, relationships, secrets and who knows them, promises and deadlines, key past events. Merge with the previous summary and drop outdated details. No narration, no HUD, no tags.]\nPrevious summary:\n';
 const T = {
-  th: { remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -127,9 +127,25 @@ function floating() {
     e.stopPropagation();
     $('#sh_menu').hide();
     wake();
-    ({ sum: summarize, load, clear })[this.dataset.a]();
+    ({ sum: summarize, load, clear, guide })[this.dataset.a]();
   }).on('click', (e) => e.stopPropagation());
   wake();
+}
+
+const G = {
+  th: { why: 'มีไว้ทำอะไร', whyText: 'ทุกครั้งที่กดส่ง บอทต้องอ่านแชทใหม่ทั้งหมด แชทยิ่งยาว token ยิ่งเยอะ พอเต็ม บอทจะเริ่มลืม ตัวช่วยนี้ย่อเรื่องเก่าให้เหลือสรุปสั้น ๆ', before: 'ก่อน sum: อ่านทุกข้อความ', after: 'หลัง sum: สรุป + ข้อความล่าสุด', how: 'ใช้ยังไง', steps: ['แชทเริ่มยาว ปุ่มขนนกจะขึ้น !', 'แตะปุ่ม แล้วกด สรุป', 'รอ AI เขียน ตรวจแก้ แล้วกดบันทึก', 'เล่นต่อได้เลย ข้อความเก่ายังอ่านได้ แค่บอทไม่อ่าน'], other: 'ปุ่มอื่น', load: 'โหลดสรุป: เอาเรื่องเดิมไปต่อในแชทใหม่ของบอทตัวเดิม', clear: 'ลบสรุป: กดก่อนขึ้นแชทใหม่ ถ้าอยากเริ่มเรื่องใหม่', tip: 'สรุปอาจตกรายละเอียด อ่านก่อนบันทึกทุกครั้งนะคะ' },
+  en: { why: 'What it is for', whyText: 'Every time you send, the bot rereads the whole chat. Longer chats cost more tokens, and once full the bot starts forgetting. This shrinks old events into a short summary.', before: 'Before: reads every message', after: 'After: summary + recent messages', how: 'How to use it', steps: ['When the chat gets long, the feather shows !', 'Tap it, then Summarize', 'Wait, check the summary, save', 'Keep playing. You can still read old messages; the bot skips them'], other: 'Other buttons', load: 'Load summary: continue the story in a new chat with the same character', clear: 'Delete summary: press before a new chat to start fresh', tip: 'Summaries can miss details, so read before saving.' },
+};
+function guide() {
+  const g = G[cfg().lang], c = ctx();
+  const icons = ['fa-bell', 'fa-feather-pointed', 'fa-pen', 'fa-heart'];
+  const bars = (n) => '<span></span>'.repeat(n);
+  c.callGenericPopup(`<div class="sh-guide">
+    <h3><i class="fa-solid fa-feather-pointed"></i> ${g.why}</h3><p>${g.whyText}</p>
+    <div class="sh-pic"><figure><div>${bars(9)}</div><figcaption>${g.before}</figcaption></figure><i class="fa-solid fa-arrow-right"></i><figure><div><b></b>${bars(3)}</div><figcaption>${g.after}</figcaption></figure></div>
+    <h3>${g.how}</h3>${g.steps.map((x, i) => `<div class="sh-step"><i class="fa-solid ${icons[i]}"></i><div>${i + 1}. ${x}</div></div>`).join('')}
+    <h3>${g.other}</h3><div class="sh-step"><i class="fa-solid fa-book-open"></i><div>${g.load}</div></div><div class="sh-step"><i class="fa-solid fa-trash-can"></i><div>${g.clear}</div></div>
+    <p>${g.tip}</p></div>`, c.POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
 }
 
 function render() {
@@ -137,8 +153,9 @@ function render() {
   const row = (id, icon, name, help) => `<button class="sh-btn" data-a="${id}"><i class="fa-solid ${icon}"></i><span><b>${t(name)}</b><small>${t(help)}</small></span></button>`;
   $('#sh_body').html(`
     <div class="sh-lang">
-      <button class="menu_button" data-l="th">ไทย</button><button class="menu_button" data-l="en">English</button>
+      <button class="sh-chip" data-l="th">ไทย</button><button class="sh-chip" data-l="en">English</button>
     </div>
+    <button class="sh-btn" data-a="guide"><i class="fa-solid fa-circle-question"></i><b>${t('guide')}</b></button>
     <div class="sh-count"></div>
     <div class="sh-help"><i class="fa-solid fa-circle-question"></i> ${t('help')}</div>
     ${row('sum', 'fa-wand-magic-sparkles', 'sum', 'h1')}
@@ -149,7 +166,7 @@ function render() {
     <label>${t('remind')} <input type="number" min="4" class="text_pole" id="sh_remind" value="${Number(s.remind)}"></label>
     <label class="checkbox_label"><input type="checkbox" id="sh_float" ${s.float ? 'checked' : ''}> ${t('float')}</label>
     <small>${t('note')}</small>`);
-  $('#sh_menu').html(`<div class="sh-title">🎀 Sum Helper</div><div class="sh-count"></div>${['sum:fa-wand-magic-sparkles', 'load:fa-book-open', 'clear:fa-trash-can'].map((x) => { const [a, i] = x.split(':'); return `<button class="sh-btn" data-a="${a}"><i class="fa-solid ${i}"></i><b>${t(a)}</b></button>`; }).join('')}`);
+  $('#sh_menu').html(`<div class="sh-title">🎀 Sum Helper</div><div class="sh-count"></div>${['sum:fa-wand-magic-sparkles', 'load:fa-book-open', 'clear:fa-trash-can', 'guide:fa-circle-question'].map((x) => { const [a, i] = x.split(':'); return `<button class="sh-btn" data-a="${a}"><i class="fa-solid ${i}"></i><b>${t(a)}</b></button>`; }).join('')}`);
   paint();
   update();
   $(`#sh_body [data-l="${s.lang}"]`).addClass('sh-on');
@@ -164,7 +181,7 @@ jQuery(() => {
   const save = () => ctx().saveSettingsDebounced();
   $('#sh_root')
     .on('click', '[data-l]', function () { cfg().lang = this.dataset.l; save(); render(); })
-    .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear })[this.dataset.a](); })
+    .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear, guide })[this.dataset.a](); })
     .on('change', '#sh_remind', function () { cfg().remind = Math.max(4, Number(this.value) || 20); save(); update(); })
     .on('change', '#sh_float', function () { cfg().float = this.checked; save(); update(); })
     .on('change', '#sh_keep', function () { cfg().keep = Math.max(2, Number(this.value) || 10); save(); })
