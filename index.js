@@ -1,10 +1,12 @@
 const KEY = 'sumHelper';
-const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {N} tokens at most, short bullets: current situation, relationships, secrets and who knows them, promises and deadlines, key past events. Merge with the previous summary and drop outdated details. No narration, no HUD, no tags.]\nPrevious summary:\n';
+const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {N} tokens at most, short bullets: current situation, relationships, secrets and who knows them, promises and deadlines, key past events, and small details (nicknames and how each character speaks, habits, likes and dislikes, meaningful items, current feelings, unresolved threads, running jokes). Merge with the previous summary. Keep earlier small details unless the story has changed them. No narration, no HUD, no tags.]\nPrevious summary:\n';
+const MARK = '===TH===';
+const TH_ASK = `\n\nAfter the English summary, write a line containing only ${MARK}, then a Thai translation of that summary for the user to read.`;
 const T = {
-  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย / ย่อ', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand / shrink', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -41,16 +43,19 @@ async function summarize() {
   try {
     toastr.info(t('wait'));
     const c = ctx();
-    const lang = cfg().lang === 'th' ? 'Thai' : 'English';
-    const draft = await c.generateQuietPrompt({ quietPrompt: PROMPT.replace('{L}', lang).replace('{N}', cfg().size) + (c.chatMetadata[KEY] || '-') });
+    const thai = cfg().lang === 'th';
+    const draft = await c.generateQuietPrompt({ quietPrompt: PROMPT.replace('{L}', 'English').replace('{N}', cfg().size) + (c.chatMetadata[KEY] || '-') + (thai ? TH_ASK : '') });
     if (!draft?.trim()) return toastr.error(t('fail'));
-    const text = await c.callGenericPopup(t('sum'), c.POPUP_TYPE.INPUT, draft.trim(), { rows: 15, okButton: t('ok'), wide: true });
+    const [en, th = ''] = draft.split(MARK).map((x) => x.trim());
+    if (!en) return toastr.error(t('fail'));
+    const head = thai && th ? `<div style="text-align:left"><b>คำแปลไทย (อ่านอย่างเดียว ไม่ถูกบันทึก)</b><div style="white-space:pre-wrap;max-height:35vh;overflow-y:auto">${esc(th)}</div><hr><b>ฉบับอังกฤษ (ฉบับนี้จะถูกบันทึก)</b></div>` : t('sum');
+    const text = await c.callGenericPopup(head, c.POPUP_TYPE.INPUT, en, { rows: 15, okButton: t('ok'), wide: true, large: true });
     if (!text || ctx().chatId !== id) return;
     const prev = ctx().chatMetadata[KEY] || '';
     const last = ctx().chat.length - 1 - Number(cfg().keep);
     const ids = ctx().chat.map((m, i) => (i <= last && !m.is_system ? i : -1)).filter((i) => i >= 0);
     const list = (cfg().history[charKey()] ??= []);
-    list.unshift({ t: Date.now(), text, prev, chat: id, ids });
+    list.unshift({ t: Date.now(), text, orig: text, prev, chat: id, ids });
     list.splice(10);
     await setChat(text);
     cfg().saved[charKey()] = text;
@@ -176,16 +181,30 @@ function history() {
   if (!list.length && cfg().saved[key]) list.push({ t: Date.now(), text: cfg().saved[key], ids: [] });
   const items = list.map((h, i) => `<details class="sh-item" ${i ? '' : 'open'}><summary>${new Date(h.t).toLocaleString(cfg().lang)}</summary>
     <textarea class="text_pole" rows="8">${esc(h.text)}</textarea>
+    <button class="sh-chip" data-h="big" data-t="${h.t}">${t('big')}</button>
     <button class="sh-chip" data-h="use" data-t="${h.t}">${t('use')}</button>
+    <button class="sh-chip" data-h="reset" data-t="${h.t}">${t('reset')}</button>
     ${i === 0 && h.ids.length && h.chat === ctx().chatId ? `<button class="sh-chip" data-h="undo" data-t="${h.t}">${t('undo')}</button>` : ''}</details>`).join('');
-  ctx().callGenericPopup(`<div class="sh-ui sh-hist" data-key="${esc(key)}"><h3>${t('history')}</h3>${items || t('empty')}</div>`, ctx().POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
+  ctx().callGenericPopup(`<div class="sh-ui sh-hist" data-key="${esc(key)}"><h3>${t('history')}</h3>${items || t('empty')}</div>`, ctx().POPUP_TYPE.TEXT, '', { wide: true, large: true, allowVerticalScrolling: true });
 }
 async function historyClick() {
   const key = $(this).closest('.sh-hist').attr('data-key');
   if (key !== charKey() || busy) return;
   const h = cfg().history[key].find((x) => x.t === Number(this.dataset.t));
   if (!h) return;
-  if (this.dataset.h === 'use') {
+  const box = $(this).closest('.sh-item').find('textarea');
+  if (this.dataset.h === 'big') {
+    box[0].style.height = box[0].style.height ? '' : '65vh';
+    return;
+  }
+  if (this.dataset.h === 'reset') {
+    const orig = h.orig ?? h.text;
+    if (ctx().chatMetadata[KEY] === h.text) await setChat(orig);
+    if (cfg().saved[key] === h.text) cfg().saved[key] = orig;
+    h.text = orig;
+    box.val(orig);
+  } else if (this.dataset.h === 'use') {
+    h.orig ??= h.text;
     h.text = $(this).closest('.sh-item').find('textarea').val();
     await setChat(h.text);
     cfg().saved[key] = h.text;
