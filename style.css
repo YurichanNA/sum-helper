@@ -12,7 +12,7 @@
 .sh-ui .sh-count{margin:8px 0;font-size:.9em}
 .sh-count i{display:block;height:6px;margin:4px 0;border-radius:6px;background:linear-gradient(90deg,var(--sh-a) var(--p),#ffffff1f var(--p))}
 .sh-count em{color:var(--sh-a);font-style:normal}
-#sh_fab{position:fixed;z-index:4000;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--sh-ink);color:var(--sh-a);border:2px solid var(--sh-a);outline:2px dotted var(--sh-a);outline-offset:3px;touch-action:none;user-select:none;cursor:pointer;transition:opacity .6s}
+#sh_fab{position:fixed;z-index:4000;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--sh-ink);color:var(--sh-a);border:2px solid var(--sh-a);outline:2px dotted var(--sh-a);outline-offset:3px;touch-action:none;user-select:none;cursor:pointer;transition:opacity .6s!important;will-change:transform}
 #sh_fab.sh-idle{opacity:.08}
 #sh_fab.sh-due{background:var(--sh-a);color:var(--sh-ink)}
 #sh_fab.sh-due.sh-idle{opacity:.45}

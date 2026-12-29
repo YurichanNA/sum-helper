@@ -101,9 +101,16 @@ function floating() {
   };
   const p = cfg().pos;
   place(p?.x ?? innerWidth - 56, p?.y ?? innerHeight * 0.45);
-  let start, moved;
+  let start, moved, x = 0, y = 0, frame = 0;
+  const drop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    fab.style.transform = '';
+    if (moved) place(x, y);
+  };
   fab.addEventListener('pointerdown', (e) => {
-    start = { x: e.clientX - fab.offsetLeft, y: e.clientY - fab.offsetTop, cx: e.clientX, cy: e.clientY };
+    const left = fab.offsetLeft, top = fab.offsetTop;
+    start = { left, top, x: e.clientX - left, y: e.clientY - top, cx: e.clientX, cy: e.clientY };
     moved = false;
     fab.setPointerCapture(e.pointerId);
     wake();
@@ -112,16 +119,22 @@ function floating() {
     if (!start || Math.hypot(e.clientX - start.cx, e.clientY - start.cy) < 8) return;
     moved = true;
     $('#sh_menu').hide();
-    place(e.clientX - start.x, e.clientY - start.y);
+    x = e.clientX - start.x;
+    y = e.clientY - start.y;
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      if (start) fab.style.transform = `translate3d(${x - start.left}px, ${y - start.top}px, 0)`;
+    });
   });
   fab.addEventListener('pointerup', () => {
     start = null;
+    drop();
     if (moved) { cfg().pos = { x: fab.offsetLeft, y: fab.offsetTop }; ctx().saveSettingsDebounced(); }
     else $('#sh_menu').toggle();
     update();
     wake();
   });
-  fab.addEventListener('pointercancel', () => { start = null; });
+  fab.addEventListener('pointercancel', () => { start = null; drop(); });
   fab.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#sh_menu').toggle(); });
   $('#sh_menu').on('click', '.sh-btn', function (e) {
     e.stopPropagation();
