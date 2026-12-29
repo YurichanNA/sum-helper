@@ -3,10 +3,10 @@ const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {
 const MARK = '===TH===';
 const TH_ASK = `\n\nAfter the English summary, write a line containing only ${MARK}, then a Thai translation of that summary for the user to read.`;
 const T = {
-  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย', thView: 'คำแปลไทย (ตามฉบับแรก)', pin: 'ห้ามลืม', pinHelp: 'ส่งให้บอทตัวนี้ทุกครั้ง ไม่ถูกสรุปทับ (ยิ่งยาวยิ่งใช้ token)', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย', thView: 'คำแปลไทย (ตามฉบับแรก)', pin: 'ห้ามลืม', pinEg: 'ตัวอย่าง:\nเรียกเราว่า หนู\nเราแพ้กุ้ง\nสัญญาว่าจะไปทะเลด้วยกันวันเสาร์', pinAdd: ['ชื่อเรียก', 'ชอบ / ไม่ชอบ', 'สัญญา', 'ความลับ', 'ของสำคัญ'], pinInfo: ['มีไว้ทำไม: โน้ตแปะให้บอทอ่านทุกครั้งก่อนตอบ สรุปกี่รอบก็ไม่หาย', 'ใช้ตอนไหน: เมื่อบอทลืมหรือจำผิด หรือมีเรื่องที่ห้ามพลาด', 'ใช้ยังไง: กดปุ่ม + เลือกหัวข้อ หรือพิมพ์เองบรรทัดละเรื่อง ระบบบันทึกให้เอง', 'ตัวอย่าง: สัญญา: เสาร์นี้ไปทะเลด้วยกัน', 'ไม่กรอกก็ได้ ยิ่งยาวยิ่งใช้ token และปุ่มลบสรุปจะไม่ลบช่องนี้'], pinHelp: 'ส่งให้บอทตัวนี้ทุกครั้ง ไม่ถูกสรุปทับ (ยิ่งยาวยิ่งใช้ token)', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand', thView: 'Thai translation (of the first version)', pin: 'Never forget', pinHelp: 'Sent to this character every time and never overwritten. Longer notes use more tokens.', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand', thView: 'Thai translation (of the first version)', pin: 'Never forget', pinEg: 'Example:\nCall me Mimi\nI am allergic to shrimp\nWe promised to go to the beach on Saturday', pinAdd: ['Nickname', 'Likes / dislikes', 'Promise', 'Secret', 'Important item'], pinInfo: ['What it is for: a note the bot reads before every reply. Summarizing never removes it.', 'When to use: the bot forgot or mixed something up, or something must not be missed.', 'How: tap a + button or type one fact per line. It saves by itself.', 'Example: Promise: beach together this Saturday', 'Optional. Longer notes use more tokens. Delete summary does not clear it.'], pinHelp: 'Sent to this character every time and never overwritten. Longer notes use more tokens.', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -241,7 +241,10 @@ function render() {
     ${row('load', 'fa-book-open', 'load', 'h2')}
     ${row('clear', 'fa-trash-can', 'clear', 'h3')}
     <button class="sh-btn" data-a="history"><i class="fa-solid fa-clock-rotate-left"></i><b>${t('history')}</b></button>
-    <label><b>📌 ${t('pin')}</b><textarea class="text_pole" id="sh_pin" rows="4"></textarea><small>${t('pinHelp')}</small></label>
+    <div><b>📌 ${t('pin')}</b> <i class="fa-solid fa-circle-question" role="button" tabindex="0" data-pinhelp title="${t('help')}" style="cursor:pointer;padding:8px"></i></div>
+    <label><textarea class="text_pole" id="sh_pin" rows="4" placeholder="${esc(t('pinEg'))}"></textarea></label>
+    <div>${t('pinAdd').map((x) => `<button class="sh-chip" data-pin="${esc(x)}">+ ${x}</button>`).join(' ')}</div>
+    <small style="display:block;margin-bottom:10px">${t('pinHelp')}</small>
     <label>${t('size')} <select class="text_pole" id="sh_size">${[[300, 's1'], [600, 's2'], [1000, 's3']].map(([n, k]) => `<option value="${n}" ${n === Number(s.size) ? 'selected' : ''}>${t(k)} (~${n} tokens)</option>`).join('')}</select></label>
     <label>${t('keep')} <input type="number" min="2" class="text_pole" id="sh_keep" value="${Number(s.keep)}"></label>
     <label class="checkbox_label"><input type="checkbox" id="sh_auto" ${s.auto ? 'checked' : ''}> ${t('auto')}</label>
@@ -266,6 +269,12 @@ jQuery(() => {
     .on('click', '[data-l]', function () { cfg().lang = this.dataset.l; save(); render(); })
     .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear, guide, history })[this.dataset.a](); })
     .on('input', '#sh_pin', function () { if (!charKey()) return; cfg().pins[charKey()] = this.value; save(); inject(); })
+    .on('click', '[data-pinhelp]', () => ctx().callGenericPopup(`<div style="text-align:left"><h3>📌 ${t('pin')}</h3>${t('pinInfo').map((x) => `<p>${x}</p>`).join('')}</div>`, ctx().POPUP_TYPE.TEXT, '', { allowVerticalScrolling: true }))
+    .on('click', '[data-pin]', function () {
+      if (!charKey()) return toastr.warning(t('nochar'));
+      const box = $('#sh_pin'), old = box.val().trimEnd();
+      box.val(`${old}${old ? '\n' : ''}${this.dataset.pin}: `).trigger('input').trigger('focus');
+    })
     .on('change', '#sh_remind', function () { cfg().remind = Math.max(4, Number(this.value) || 20); save(); update(); })
     .on('change', '#sh_float', function () { cfg().float = this.checked; save(); update(); })
     .on('change', '#sh_size', function () { cfg().size = Number(this.value); save(); })
