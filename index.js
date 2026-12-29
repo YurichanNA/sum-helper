@@ -3,10 +3,10 @@ const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {
 const MARK = '===TH===';
 const TH_ASK = `\n\nAfter the English summary, write a line containing only ${MARK}, then a Thai translation of that summary for the user to read.`;
 const T = {
-  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย', thView: 'คำแปลไทย (ตามฉบับแรก)', pin: 'ห้ามลืม', pinHelp: 'ส่งให้บอทตัวนี้ทุกครั้ง ไม่ถูกสรุปทับ (ยิ่งยาวยิ่งใช้ token)', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand', thView: 'Thai translation (of the first version)', pin: 'Never forget', pinHelp: 'Sent to this character every time and never overwritten. Longer notes use more tokens.', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -18,6 +18,7 @@ function cfg() {
   o.size ??= 600;
   o.history ??= {};
   o.float ??= true;
+  o.pins ??= {};
   return o;
 }
 const t = (k) => T[cfg().lang][k];
@@ -26,7 +27,8 @@ const charKey = () => ctx().characters[ctx().characterId]?.avatar;
 function inject() {
   const c = ctx();
   const s = c.chatMetadata[KEY];
-  c.setExtensionPrompt(KEY, s ? `[Story memory]\n${s}` : '', 1, 4, false, 0);
+  const pin = cfg().pins[charKey()]?.trim();
+  c.setExtensionPrompt(KEY, [pin && `[Never forget]\n${pin}`, s && `[Story memory]\n${s}`].filter(Boolean).join('\n\n'), 1, 4, false, 0);
 }
 async function setChat(text) {
   ctx().chatMetadata[KEY] = text;
@@ -55,7 +57,7 @@ async function summarize() {
     const last = ctx().chat.length - 1 - Number(cfg().keep);
     const ids = ctx().chat.map((m, i) => (i <= last && !m.is_system ? i : -1)).filter((i) => i >= 0);
     const list = (cfg().history[charKey()] ??= []);
-    list.unshift({ t: Date.now(), text, orig: text, prev, chat: id, ids });
+    list.unshift({ t: Date.now(), text, orig: text, th: thai ? th : '', prev, chat: id, ids });
     list.splice(10);
     await setChat(text);
     cfg().saved[charKey()] = text;
@@ -87,6 +89,7 @@ async function clear() {
 const count = () => ctx().chat?.filter((m) => !m.is_system).length || 0;
 let warned = false;
 function update() {
+  $('#sh_pin').not(':focus').val(cfg().pins[charKey()] || '').prop('disabled', !charKey());
   const n = count(), max = Number(cfg().remind), due = !!charKey() && n >= max;
   $('#sh_fab').toggle(cfg().float).toggleClass('sh-due', due);
   $('.sh-count').html(`${t('count')} <b>${n} / ${max}</b><i style="--p:${Math.min(100, (n / max) * 100)}%"></i>${due ? `<em>${t('now')}</em>` : ''}`);
@@ -158,8 +161,8 @@ function floating() {
 }
 
 const G = {
-  th: { why: 'มีไว้ทำอะไร', whyText: 'ทุกครั้งที่กดส่ง บอทต้องอ่านแชทใหม่ทั้งหมด แชทยิ่งยาว token ยิ่งเยอะ พอเต็ม บอทจะเริ่มลืม ตัวช่วยนี้ย่อเรื่องเก่าให้เหลือสรุปสั้น ๆ', before: 'ก่อน sum: อ่านทุกข้อความ', after: 'หลัง sum: สรุป + ข้อความล่าสุด', how: 'ใช้ยังไง', steps: ['แชทเริ่มยาว ปุ่มขนนกจะขึ้น !', 'แตะปุ่ม แล้วกด สรุป', 'รอ AI เขียน ตรวจแก้ แล้วกดบันทึก', 'เล่นต่อได้เลย ข้อความเก่ายังอ่านได้ แค่บอทไม่อ่าน'], other: 'ปุ่มอื่น', load: 'โหลดสรุป: เอาเรื่องเดิมไปต่อในแชทใหม่ของบอทตัวเดิม', clear: 'ลบสรุป: กดก่อนขึ้นแชทใหม่ ถ้าอยากเริ่มเรื่องใหม่', tip: 'สรุปอาจตกรายละเอียด อ่านก่อนบันทึกทุกครั้งนะคะ' },
-  en: { why: 'What it is for', whyText: 'Every time you send, the bot rereads the whole chat. Longer chats cost more tokens, and once full the bot starts forgetting. This shrinks old events into a short summary.', before: 'Before: reads every message', after: 'After: summary + recent messages', how: 'How to use it', steps: ['When the chat gets long, the feather shows !', 'Tap it, then Summarize', 'Wait, check the summary, save', 'Keep playing. You can still read old messages; the bot skips them'], other: 'Other buttons', load: 'Load summary: continue the story in a new chat with the same character', clear: 'Delete summary: press before a new chat to start fresh', tip: 'Summaries can miss details, so read before saving.' },
+  th: { why: 'มีไว้ทำอะไร', whyText: 'ทุกครั้งที่กดส่ง บอทต้องอ่านแชทใหม่ทั้งหมด แชทยิ่งยาว token ยิ่งเยอะ พอเต็ม บอทจะเริ่มลืม ตัวช่วยนี้ย่อเรื่องเก่าให้เหลือสรุปสั้น ๆ', before: 'ก่อน sum: อ่านทุกข้อความ', after: 'หลัง sum: สรุป + ข้อความล่าสุด', how: 'ใช้ยังไง', steps: ['แชทเริ่มยาว ปุ่มขนนกจะขึ้น !', 'แตะปุ่ม แล้วกด สรุป', 'รอ AI เขียน ตรวจแก้ แล้วกดบันทึก', 'เล่นต่อได้เลย ข้อความเก่ายังอ่านได้ แค่บอทไม่อ่าน'], other: 'ปุ่มอื่น', load: 'โหลดสรุป: เอาเรื่องเดิมไปต่อในแชทใหม่ของบอทตัวเดิม', clear: 'ลบสรุป: กดก่อนขึ้นแชทใหม่ ถ้าอยากเริ่มเรื่องใหม่', tip: 'สรุปบันทึกเป็นภาษาอังกฤษ ถ้าเลือกไทยจะมีคำแปลให้อ่าน เรื่องสำคัญให้พิมพ์ในช่อง ห้ามลืม ส่วนหน้าประวัติมีปุ่มขยายและคืนต้นฉบับ สรุปอาจตกรายละเอียด อ่านก่อนบันทึกทุกครั้งนะคะ' },
+  en: { why: 'What it is for', whyText: 'Every time you send, the bot rereads the whole chat. Longer chats cost more tokens, and once full the bot starts forgetting. This shrinks old events into a short summary.', before: 'Before: reads every message', after: 'After: summary + recent messages', how: 'How to use it', steps: ['When the chat gets long, the feather shows !', 'Tap it, then Summarize', 'Wait, check the summary, save', 'Keep playing. You can still read old messages; the bot skips them'], other: 'Other buttons', load: 'Load summary: continue the story in a new chat with the same character', clear: 'Delete summary: press before a new chat to start fresh', tip: 'Summaries are saved in English. Put must-keep facts in Never forget. History has expand and restore buttons. Summaries can miss details, so read before saving.' },
 };
 function guide() {
   const g = G[cfg().lang], c = ctx();
@@ -182,6 +185,7 @@ function history() {
   const items = list.map((h, i) => `<details class="sh-item" ${i ? '' : 'open'}><summary>${new Date(h.t).toLocaleString(cfg().lang)}</summary>
     <div style="text-align:right"><i class="fa-solid fa-maximize" role="button" tabindex="0" title="${t('big')}" data-h="big" data-t="${h.t}" style="cursor:pointer;padding:8px"></i></div>
     <textarea class="text_pole" rows="8">${esc(h.text)}</textarea>
+    ${h.th ? `<details><summary>${t('thView')}</summary><div style="white-space:pre-wrap">${esc(h.th)}</div></details>` : ''}
     <button class="sh-chip" data-h="use" data-t="${h.t}">${t('use')}</button>
     <button class="sh-chip" data-h="reset" data-t="${h.t}">${t('reset')}</button>
     ${i === 0 && h.ids.length && h.chat === ctx().chatId ? `<button class="sh-chip" data-h="undo" data-t="${h.t}">${t('undo')}</button>` : ''}</details>`).join('');
@@ -237,6 +241,7 @@ function render() {
     ${row('load', 'fa-book-open', 'load', 'h2')}
     ${row('clear', 'fa-trash-can', 'clear', 'h3')}
     <button class="sh-btn" data-a="history"><i class="fa-solid fa-clock-rotate-left"></i><b>${t('history')}</b></button>
+    <label><b>📌 ${t('pin')}</b><textarea class="text_pole" id="sh_pin" rows="4"></textarea><small>${t('pinHelp')}</small></label>
     <label>${t('size')} <select class="text_pole" id="sh_size">${[[300, 's1'], [600, 's2'], [1000, 's3']].map(([n, k]) => `<option value="${n}" ${n === Number(s.size) ? 'selected' : ''}>${t(k)} (~${n} tokens)</option>`).join('')}</select></label>
     <label>${t('keep')} <input type="number" min="2" class="text_pole" id="sh_keep" value="${Number(s.keep)}"></label>
     <label class="checkbox_label"><input type="checkbox" id="sh_auto" ${s.auto ? 'checked' : ''}> ${t('auto')}</label>
@@ -260,6 +265,7 @@ jQuery(() => {
   $('#sh_root')
     .on('click', '[data-l]', function () { cfg().lang = this.dataset.l; save(); render(); })
     .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear, guide, history })[this.dataset.a](); })
+    .on('input', '#sh_pin', function () { if (!charKey()) return; cfg().pins[charKey()] = this.value; save(); inject(); })
     .on('change', '#sh_remind', function () { cfg().remind = Math.max(4, Number(this.value) || 20); save(); update(); })
     .on('change', '#sh_float', function () { cfg().float = this.checked; save(); update(); })
     .on('change', '#sh_size', function () { cfg().size = Number(this.value); save(); })
