@@ -1,0 +1,7 @@
+#sh_body .sh-lang{display:flex;gap:6px;justify-content:flex-end}
+#sh_body .sh-on{border-color:var(--SmartThemeQuoteColor);color:var(--SmartThemeQuoteColor)}
+#sh_body .sh-help{margin:6px 0;font-weight:bold}
+#sh_body .sh-btn{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:10px;margin:6px 0}
+#sh_body .sh-btn>i{font-size:1.5em;width:1.6em;text-align:center;color:var(--SmartThemeQuoteColor)}
+#sh_body .sh-btn span{display:flex;flex-direction:column}
+#sh_body input[type=number]{width:5em}
