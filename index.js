@@ -3,10 +3,10 @@ const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {
 const MARK = '===TH===';
 const TH_ASK = `\n\nAfter the English summary, write a line containing only ${MARK}, then a Thai translation of that summary for the user to read.`;
 const T = {
-  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย / ย่อ', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', reset: 'คืนต้นฉบับ', big: 'ขยาย', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand / shrink', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', reset: 'Restore original', big: 'Expand', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -180,8 +180,8 @@ function history() {
   const list = (cfg().history[key] ??= []);
   if (!list.length && cfg().saved[key]) list.push({ t: Date.now(), text: cfg().saved[key], ids: [] });
   const items = list.map((h, i) => `<details class="sh-item" ${i ? '' : 'open'}><summary>${new Date(h.t).toLocaleString(cfg().lang)}</summary>
+    <div style="text-align:right"><i class="fa-solid fa-maximize" role="button" tabindex="0" title="${t('big')}" data-h="big" data-t="${h.t}" style="cursor:pointer;padding:8px"></i></div>
     <textarea class="text_pole" rows="8">${esc(h.text)}</textarea>
-    <button class="sh-chip" data-h="big" data-t="${h.t}">${t('big')}</button>
     <button class="sh-chip" data-h="use" data-t="${h.t}">${t('use')}</button>
     <button class="sh-chip" data-h="reset" data-t="${h.t}">${t('reset')}</button>
     ${i === 0 && h.ids.length && h.chat === ctx().chatId ? `<button class="sh-chip" data-h="undo" data-t="${h.t}">${t('undo')}</button>` : ''}</details>`).join('');
@@ -194,7 +194,8 @@ async function historyClick() {
   if (!h) return;
   const box = $(this).closest('.sh-item').find('textarea');
   if (this.dataset.h === 'big') {
-    box[0].style.height = box[0].style.height ? '' : '65vh';
+    const v = await ctx().callGenericPopup('', ctx().POPUP_TYPE.INPUT, box.val(), { rows: 30, wide: true, large: true, okButton: 'OK' });
+    if (typeof v === 'string') box.val(v);
     return;
   }
   if (this.dataset.h === 'reset') {
