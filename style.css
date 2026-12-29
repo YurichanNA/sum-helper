@@ -34,3 +34,7 @@
 .sh-guide figure b{height:28px;border-radius:8px;background:var(--sh-a)}
 .sh-guide .sh-step{display:flex;gap:12px;align-items:center;margin:10px 0}
 .sh-guide .sh-step>i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:2px dotted var(--sh-a);color:var(--sh-a)}
+.sh-hist{text-align:left}
+.sh-item{border:1px solid var(--sh-a);border-radius:14px;padding:10px;margin:8px 0}
+.sh-item textarea{width:100%;margin:8px 0}
+.sh-item .sh-chip{margin-right:6px}

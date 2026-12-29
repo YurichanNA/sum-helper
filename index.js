@@ -1,10 +1,10 @@
 const KEY = 'sumHelper';
-const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, max 400 words, short bullets: current situation, relationships, secrets and who knows them, promises and deadlines, key past events. Merge with the previous summary and drop outdated details. No narration, no HUD, no tags.]\nPrevious summary:\n';
+const PROMPT = '[Pause the roleplay. Write ONLY a memory summary in {L}, about {N} tokens at most, short bullets: current situation, relationships, secrets and who knows them, promises and deadlines, key past events. Merge with the previous summary and drop outdated details. No narration, no HUD, no tags.]\nPrevious summary:\n';
 const T = {
-  th: { guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
+  th: { history: 'ประวัติสรุป', size: 'ความยาวสรุป', s1: 'สั้น', s2: '★ แนะนำ', s3: 'ละเอียด', use: 'ใช้อันนี้', undo: 'ย้อนการสรุปครั้งนี้', empty: 'ยังไม่มีประวัติ', guide: 'อ่านคู่มือ', remind: 'เตือนเมื่อมีข้อความถึง', float: 'แสดงปุ่มลอย', count: 'ข้อความที่บอทอ่านอยู่', now: 'ได้เวลา sum แล้วค่ะ ♡', sum: 'สรุป', load: 'โหลดสรุป', clear: 'ลบสรุป', help: 'วิธีใช้', keep: 'เก็บข้อความล่าสุดไว้', auto: 'โหลดให้เองเมื่อขึ้นแชทใหม่',
     h1: 'กดเมื่อแชทเริ่มยาว ตรวจแก้สรุปแล้วกดบันทึก ข้อความเก่าจะถูกซ่อน', h2: 'ใส่สรุปล่าสุดของบอทตัวนี้ลงในแชทปัจจุบัน', h3: 'ลบสรุปของบอทตัวนี้ ใช้ตอนเริ่มเรื่องใหม่',
     note: 'สรุปยังนับเป็น token แต่สั้นกว่าประวัติแชทมาก', wait: 'กำลังสรุป…', saved: 'บันทึกแล้ว', none: 'ยังไม่มีสรุป', nochar: 'เปิดแชทกับบอทก่อน', fail: 'สรุปไม่สำเร็จ ลองอีกครั้ง', ok: 'บันทึก', sure: 'ลบสรุปของบอทตัวนี้?' },
-  en: { guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
+  en: { history: 'Summary history', size: 'Summary length', s1: 'Short', s2: '★ Recommended', s3: 'Detailed', use: 'Use this', undo: 'Undo this summary', empty: 'No history yet', guide: 'Read the guide', remind: 'Remind me at this many messages', float: 'Show floating button', count: 'Messages the bot is reading', now: 'Time to summarize ♡', sum: 'Summarize', load: 'Load summary', clear: 'Delete summary', help: 'How to use', keep: 'Recent messages to keep', auto: 'Load automatically in new chats',
     h1: 'Press when the chat gets long. Check the summary and save. Older messages are hidden.', h2: 'Puts this character’s latest summary into the current chat.', h3: 'Deletes this character’s summary. Use it to start a fresh story.',
     note: 'The summary still uses tokens, but far fewer than the full history.', wait: 'Summarizing…', saved: 'Saved', none: 'No summary yet', nochar: 'Open a character chat first', fail: 'Summary failed. Try again.', ok: 'Save', sure: 'Delete this character’s summary?' },
 };
@@ -13,6 +13,8 @@ function cfg() {
   const s = ctx().extensionSettings;
   const o = (s[KEY] ??= { lang: 'th', keep: 10, auto: true, saved: {} });
   o.remind ??= 20;
+  o.size ??= 600;
+  o.history ??= {};
   o.float ??= true;
   return o;
 }
@@ -40,14 +42,19 @@ async function summarize() {
     toastr.info(t('wait'));
     const c = ctx();
     const lang = cfg().lang === 'th' ? 'Thai' : 'English';
-    const draft = await c.generateQuietPrompt({ quietPrompt: PROMPT.replace('{L}', lang) + (c.chatMetadata[KEY] || '-') });
+    const draft = await c.generateQuietPrompt({ quietPrompt: PROMPT.replace('{L}', lang).replace('{N}', cfg().size) + (c.chatMetadata[KEY] || '-') });
     if (!draft?.trim()) return toastr.error(t('fail'));
     const text = await c.callGenericPopup(t('sum'), c.POPUP_TYPE.INPUT, draft.trim(), { rows: 15, okButton: t('ok'), wide: true });
     if (!text || ctx().chatId !== id) return;
+    const prev = ctx().chatMetadata[KEY] || '';
+    const last = ctx().chat.length - 1 - Number(cfg().keep);
+    const ids = ctx().chat.map((m, i) => (i <= last && !m.is_system ? i : -1)).filter((i) => i >= 0);
+    const list = (cfg().history[charKey()] ??= []);
+    list.unshift({ t: Date.now(), text, prev, chat: id, ids });
+    list.splice(10);
     await setChat(text);
     cfg().saved[charKey()] = text;
     ctx().saveSettingsDebounced();
-    const last = ctx().chat.length - 1 - Number(cfg().keep);
     if (last >= 0) await ctx().executeSlashCommandsWithOptions(`/hide 0-${last}`);
     update();
     toastr.success(t('saved'));
@@ -140,7 +147,7 @@ function floating() {
     e.stopPropagation();
     $('#sh_menu').hide();
     wake();
-    ({ sum: summarize, load, clear, guide })[this.dataset.a]();
+    ({ sum: summarize, load, clear, guide, history })[this.dataset.a]();
   }).on('click', (e) => e.stopPropagation());
   wake();
 }
@@ -161,6 +168,41 @@ function guide() {
     <p>${g.tip}</p></div>`, c.POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
 }
 
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+function history() {
+  const key = charKey();
+  if (!key) return toastr.warning(t('nochar'));
+  const list = (cfg().history[key] ??= []);
+  if (!list.length && cfg().saved[key]) list.push({ t: Date.now(), text: cfg().saved[key], ids: [] });
+  const items = list.map((h, i) => `<details class="sh-item" ${i ? '' : 'open'}><summary>${new Date(h.t).toLocaleString(cfg().lang)}</summary>
+    <textarea class="text_pole" rows="8">${esc(h.text)}</textarea>
+    <button class="sh-chip" data-h="use" data-t="${h.t}">${t('use')}</button>
+    ${i === 0 && h.ids.length && h.chat === ctx().chatId ? `<button class="sh-chip" data-h="undo" data-t="${h.t}">${t('undo')}</button>` : ''}</details>`).join('');
+  ctx().callGenericPopup(`<div class="sh-ui sh-hist" data-key="${esc(key)}"><h3>${t('history')}</h3>${items || t('empty')}</div>`, ctx().POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
+}
+async function historyClick() {
+  const key = $(this).closest('.sh-hist').attr('data-key');
+  if (key !== charKey() || busy) return;
+  const h = cfg().history[key].find((x) => x.t === Number(this.dataset.t));
+  if (!h) return;
+  if (this.dataset.h === 'use') {
+    h.text = $(this).closest('.sh-item').find('textarea').val();
+    await setChat(h.text);
+    cfg().saved[key] = h.text;
+  } else {
+    if (h.chat !== ctx().chatId) return;
+    for (const i of h.ids) await ctx().executeSlashCommandsWithOptions(`/unhide ${i}`);
+    await setChat(h.prev);
+    if (h.prev) cfg().saved[key] = h.prev;
+    else delete cfg().saved[key];
+    h.ids = [];
+    $(this).remove();
+  }
+  ctx().saveSettingsDebounced();
+  update();
+  toastr.success(t('saved'));
+}
+
 function render() {
   const s = cfg();
   const row = (id, icon, name, help) => `<button class="sh-btn" data-a="${id}"><i class="fa-solid ${icon}"></i><span><b>${t(name)}</b><small>${t(help)}</small></span></button>`;
@@ -174,12 +216,14 @@ function render() {
     ${row('sum', 'fa-wand-magic-sparkles', 'sum', 'h1')}
     ${row('load', 'fa-book-open', 'load', 'h2')}
     ${row('clear', 'fa-trash-can', 'clear', 'h3')}
+    <button class="sh-btn" data-a="history"><i class="fa-solid fa-clock-rotate-left"></i><b>${t('history')}</b></button>
+    <label>${t('size')} <select class="text_pole" id="sh_size">${[[300, 's1'], [600, 's2'], [1000, 's3']].map(([n, k]) => `<option value="${n}" ${n === Number(s.size) ? 'selected' : ''}>${t(k)} (~${n} tokens)</option>`).join('')}</select></label>
     <label>${t('keep')} <input type="number" min="2" class="text_pole" id="sh_keep" value="${Number(s.keep)}"></label>
     <label class="checkbox_label"><input type="checkbox" id="sh_auto" ${s.auto ? 'checked' : ''}> ${t('auto')}</label>
     <label>${t('remind')} <input type="number" min="4" class="text_pole" id="sh_remind" value="${Number(s.remind)}"></label>
     <label class="checkbox_label"><input type="checkbox" id="sh_float" ${s.float ? 'checked' : ''}> ${t('float')}</label>
     <small>${t('note')}</small>`);
-  $('#sh_menu').html(`<div class="sh-title">🎀 Sum Helper</div><div class="sh-count"></div>${['sum:fa-wand-magic-sparkles', 'load:fa-book-open', 'clear:fa-trash-can', 'guide:fa-circle-question'].map((x) => { const [a, i] = x.split(':'); return `<button class="sh-btn" data-a="${a}"><i class="fa-solid ${i}"></i><b>${t(a)}</b></button>`; }).join('')}`);
+  $('#sh_menu').html(`<div class="sh-title">🎀 Sum Helper</div><div class="sh-count"></div>${['sum:fa-wand-magic-sparkles', 'load:fa-book-open', 'clear:fa-trash-can', 'history:fa-clock-rotate-left', 'guide:fa-circle-question'].map((x) => { const [a, i] = x.split(':'); return `<button class="sh-btn" data-a="${a}"><i class="fa-solid ${i}"></i><b>${t(a)}</b></button>`; }).join('')}`);
   paint();
   update();
   $(`#sh_body [data-l="${s.lang}"]`).addClass('sh-on');
@@ -191,12 +235,14 @@ jQuery(() => {
     <div class="inline-drawer-content sh-ui" id="sh_body"></div></div>`);
   floating();
   render();
+  $(document).on('click', '.sh-hist [data-h]', historyClick);
   const save = () => ctx().saveSettingsDebounced();
   $('#sh_root')
     .on('click', '[data-l]', function () { cfg().lang = this.dataset.l; save(); render(); })
-    .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear, guide })[this.dataset.a](); })
+    .on('click', '.sh-btn', function () { ({ sum: summarize, load, clear, guide, history })[this.dataset.a](); })
     .on('change', '#sh_remind', function () { cfg().remind = Math.max(4, Number(this.value) || 20); save(); update(); })
     .on('change', '#sh_float', function () { cfg().float = this.checked; save(); update(); })
+    .on('change', '#sh_size', function () { cfg().size = Number(this.value); save(); })
     .on('change', '#sh_keep', function () { cfg().keep = Math.max(2, Number(this.value) || 10); save(); })
     .on('change', '#sh_auto', function () { cfg().auto = this.checked; save(); });
   const c = ctx();
